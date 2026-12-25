@@ -1,0 +1,1 @@
+# zh-tw-translation-checker
