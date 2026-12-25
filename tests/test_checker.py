@@ -167,7 +167,9 @@ class TestLoadingAndReports(unittest.TestCase):
         self.assertEqual(main([str(good), "--output", str(out)]), 0)
 
 
+
 class TestReviewFixes(unittest.TestCase):
+
     def test_valid_traditional_chars_not_flagged(self):
         result = check_entries([Entry("1", "At 1am", "丑時，人云亦云，拮据")])
         self.assertNotIn("simplified_chars", {i.type for i in result.issues})

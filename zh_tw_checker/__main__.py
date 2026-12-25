@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from .checker import check_entries, load_entries, load_glossary
+from .languages import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES
 from .report import render_html, render_markdown
 
 
@@ -35,6 +36,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="write the report to this file instead of stdout",
     )
     parser.add_argument(
+        "--lang",
+        choices=SUPPORTED_LANGUAGES,
+        default=DEFAULT_LANGUAGE,
+        help="target language (default: zh-TW)",
+    )
+    parser.add_argument(
         "--glossary",
         help="optional glossary CSV (source_term,approved_target)",
     )
@@ -52,7 +59,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    result = check_entries(entries, glossary=glossary)
+    result = check_entries(entries, glossary=glossary, lang=args.lang)
     report = (
         render_html(result) if args.format == "html" else render_markdown(result)
     )

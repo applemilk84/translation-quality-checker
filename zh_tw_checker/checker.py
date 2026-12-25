@@ -26,6 +26,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable, Mapping, Optional, Sequence, Union
 
+from .languages import (
+    DEFAULT_LANGUAGE,
+    LENGTH_RATIO_BY_LANGUAGE,
+    SUPPORTED_LANGUAGES,
+    check_language,
+    check_language_batch,
+)
 from .simplified import SIMPLIFIED_TO_TRADITIONAL
 
 PathLike = Union[str, Path]
@@ -265,13 +272,13 @@ def extract_placeholders(text: str) -> Counter:
     return found
 
 
-
 def _term_in_source(term: str, source: str) -> bool:
     """Match glossary term; ASCII terms require word boundaries."""
     if term.isascii() and any(c.isalnum() for c in term):
         return re.search(r"(?<![A-Za-z0-9_])" + re.escape(term) +
                          r"(?![A-Za-z0-9_])", source) is not None
     return term in source
+
 
 def _check_placeholders(entry: Entry) -> Optional[Issue]:
     source_tokens = extract_placeholders(entry.source)
@@ -349,20 +356,25 @@ def _check_simplified(entry: Entry) -> Optional[Issue]:
     )
 
 
-def _check_length_ratio(entry: Entry) -> Optional[Issue]:
+def _check_length_ratio(
+    entry: Entry, lang: str = DEFAULT_LANGUAGE
+) -> Optional[Issue]:
     source_len = len(entry.source.strip())
     target_len = len(entry.target.strip())
     if source_len == 0:
         return None
     ratio = target_len / source_len
-    if LENGTH_RATIO_MIN <= ratio <= LENGTH_RATIO_MAX:
+    min_ratio, max_ratio = LENGTH_RATIO_BY_LANGUAGE.get(
+        lang, (LENGTH_RATIO_MIN, LENGTH_RATIO_MAX)
+    )
+    if min_ratio <= ratio <= max_ratio:
         return None
     return _make_issue(
         entry,
         "length_ratio",
         SEVERITY_WARNING,
         f"譯文長度為原文的 {ratio:.0%}，"
-        f"超出 {LENGTH_RATIO_MIN:.0%}–{LENGTH_RATIO_MAX:.0%} 的合理範圍",
+        f"超出 {min_ratio:.0%}–{max_ratio:.0%} 的合理範圍",
     )
 
 
@@ -411,8 +423,18 @@ def _check_duplicate_sources(entries: Sequence[Entry]) -> list[Issue]:
 def check_entries(
     entries: Iterable[Entry],
     glossary: Optional[Mapping[str, str]] = None,
+    lang: str = DEFAULT_LANGUAGE,
 ) -> CheckResult:
-    """Run all checks over *entries* and return a :class:`CheckResult`."""
+    """Run all checks over *entries* and return a :class:`CheckResult`.
+
+    ``lang`` selects the target language for language-specific checks;
+    the default ``zh-TW`` preserves the original behaviour.
+    """
+    if lang not in SUPPORTED_LANGUAGES:
+        raise ValueError(
+            f"Unsupported language: {lang!r} "
+            f"(expected one of {', '.join(SUPPORTED_LANGUAGES)})"
+        )
     entry_list = list(entries)
     issues: list[Issue] = []
 
@@ -448,17 +470,23 @@ def check_entries(
                 )
             )
 
-        for issue in (
-            _check_placeholders(entry),
-            _check_punctuation(entry),
-            _check_simplified(entry),
-            _check_length_ratio(entry),
-        ):
+        candidates: list[Optional[Issue]] = [_check_placeholders(entry)]
+        if lang == "zh-TW":
+            # Original zh-TW rules, unchanged for backward compatibility.
+            candidates.append(_check_punctuation(entry))
+            candidates.append(_check_simplified(entry))
+        candidates.append(_check_length_ratio(entry, lang))
+        for issue in candidates:
             if issue is not None:
                 issues.append(issue)
+
+        for type_, severity, message in check_language(entry, lang):
+            issues.append(_make_issue(entry, type_, severity, message))
 
         if glossary:
             issues.extend(_check_glossary(entry, glossary))
 
     issues.extend(_check_duplicate_sources(entry_list))
+    for entry, type_, severity, message in check_language_batch(entry_list, lang):
+        issues.append(_make_issue(entry, type_, severity, message))
     return CheckResult(total_entries=len(entry_list), issues=issues)

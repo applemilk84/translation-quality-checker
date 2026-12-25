@@ -13,8 +13,17 @@ _TYPE_ORDER = [
     "placeholder_mismatch",
     "punctuation",
     "simplified_chars",
+    "traditional_chars",
+    "halfwidth_katakana",
     "term_inconsistency",
+    "duplicate_id",
     "length_ratio",
+    "spelling_consistency",
+    "missing_diacritics",
+    "abnormal_characters",
+    "n_tilde",
+    "tone_marks",
+    "script_ratio",
 ]
 
 
