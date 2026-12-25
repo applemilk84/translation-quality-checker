@@ -73,7 +73,7 @@ the source and target.
 | `punctuation` | warning | Half-width `, . ? ! : ;` next to a Chinese character, or unbalanced `「」『』（）` brackets |
 | `simplified_chars` | error | Simplified-only characters in the target, with Traditional suggestions (built-in table of 370+ unambiguous characters) |
 | `term_inconsistency` | warning | Source contains a glossary term but the target misses the approved translation; also flags identical sources translated in different ways |
-| `length_ratio` | warning | Target length below 30% or above 300% of the source length |
+| `length_ratio` | warning | Target length below 15% or above 200% of the source length |
 
 ## Example
 
@@ -103,7 +103,7 @@ Output (abridged):
 | punctuation | 1 |
 | simplified_chars | 1 |
 | term_inconsistency | 1 |
-| length_ratio | 3 |
+| length_ratio | 1 |
 
 ## 問題清單
 
