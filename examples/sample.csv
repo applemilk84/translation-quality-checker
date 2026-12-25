@@ -1,0 +1,9 @@
+id,source,target
+ok1,"Welcome, {name}!","歡迎，{name}！"
+missing1,Please sign in to continue,
+untranslated1,Settings,Settings
+placeholder1,"Hello {name}, you have %d messages","你好，你有訊息"
+punctuation1,"Hello, world","你好,世界"
+simplified1,I love my country,我爱我的国家
+term1,Open the file to edit it,開啟文件來編輯
+length1,This is a fairly long source sentence that needs a proper translation.,好
